@@ -55,7 +55,8 @@ The [Releases](https://github.com/unpins/tmux/releases) page has standalone bina
 
 - **Windows excluded.** tmux is built on the Unix terminal model — pseudo-terminals (`forkpty`/`grantpt`/`openpty`), a controlling terminal, job control, and process sessions — on top of `fork()`, AF_UNIX sockets, and POSIX signals. This is an OS gap, not a toolchain one: cosmocc actually declares `fork()` and the full POSIX pty API, but on a Windows *host* there is no pseudo-terminal device or session/job-control model for them to bind to (Windows' native equivalent, ConPTY, is a different abstraction tmux doesn't target). The native Linux and macOS builds already cover every POSIX host, so a Cosmopolitan build would only add Windows — the one platform where tmux's core can't run — and buys nothing.
 
-### Darwin-specific patches
+### Features
 
-- **Drop `-lresolv` probe in `configure.ac`** — linking `libresolv` would drag `libresolv.9.dylib` into the runtime closure (single-binary policy); failing the probe makes tmux fall back to its bundled `compat/base64.c`.
-- **Drop `#include <resolv.h>` from `compat/base64.c`** — darwin's `<resolv.h>` macro-renames `b64_ntop` → `res_9_b64_ntop`, so the bundled implementation kept defining `_res_9_b64_ntop` and `_b64_ntop` stayed undefined at link time.
+- **No systemd integration** (socket activation, a cgroup per pane) on Linux: libsystemd does not link statically, so nixpkgs leaves it off in static builds.
+- **Unicode widths on i686 and armv7l** come from the C library rather than utf8proc, which nixpkgs turns off on 32-bit targets ([tmux#4597](https://github.com/tmux/tmux/issues/4597)).
+- **utmp records** (sessions showing in `who`/`w`) need the `utempter` helper on your `PATH`; most distributions install it outside `PATH`, so tmux usually records nothing.
