@@ -1,0 +1,70 @@
+macOS: build tmux's bundled base64 instead of reaching for libresolv.
+
+tmux includes <resolv.h> for b64_ntop/b64_pton (configure.ac probe and
+input.c, tty.c, tty-keys.c, compat/base64.c). nixpkgs' apple-sdk ships
+neither <resolv.h> nor <arpa/nameser.h>, so the probe fails, HAVE_B64_NTOP
+stays undefined and compat.h declares the functions that the bundled
+compat/base64.c implements, which is what a libSystem-only binary wants.
+The unconditional includes are dropped so those files compile, and the
+probe's `-lresolv` fallback goes too, so a future SDK with <resolv.h> still
+selects the bundled code the files now rely on. Applied on darwin only.
+
+--- a/compat/base64.c
++++ b/compat/base64.c
+@@ -46,10 +46,10 @@
+ #include <sys/socket.h>
+ #include <netinet/in.h>
+ #include <arpa/inet.h>
+-#include <arpa/nameser.h>
++
+ 
+ #include <ctype.h>
+-#include <resolv.h>
++
+ #include <stdio.h>
+ 
+ #include <stdlib.h>
+--- a/configure.ac
++++ b/configure.ac
+@@ -480,7 +480,7 @@
+ OLD_LIBS="$LIBS"
+ if test "x$found_b64_ntop" = xno; then
+ 	AC_MSG_CHECKING(for b64_ntop with -lresolv)
+-	LIBS="$OLD_LIBS -lresolv"
++	LIBS="$OLD_LIBS"
+ 	AC_LINK_IFELSE([AC_LANG_PROGRAM(
+ 		[
+ 			#include <sys/types.h>
+--- a/input.c
++++ b/input.c
+@@ -21,7 +21,7 @@
+ #include <netinet/in.h>
+ 
+ #include <ctype.h>
+-#include <resolv.h>
++
+ #include <stdlib.h>
+ #include <string.h>
+ #include <time.h>
+--- a/tty.c
++++ b/tty.c
+@@ -24,7 +24,7 @@
+ #include <curses.h>
+ #include <errno.h>
+ #include <fcntl.h>
+-#include <resolv.h>
++
+ #include <stdlib.h>
+ #include <string.h>
+ #include <termios.h>
+--- a/tty-keys.c
++++ b/tty-keys.c
+@@ -23,7 +23,7 @@
+ 
+ #include <ctype.h>
+ #include <limits.h>
+-#include <resolv.h>
++
+ #include <stdlib.h>
+ #include <string.h>
+ #include <termios.h>

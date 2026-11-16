@@ -96,27 +96,8 @@
         if p.stdenv.hostPlatform.isDarwin
         then
           base.overrideAttrs (old: {
-            # See the header comment: re-add --disable-shared past the darwin
-            # static-flag filter so libtool resolves the deps' .a, and drop the
-            # -lresolv b64_ntop probe + its <resolv.h> include so the bundled
-            # compat/base64.c (not the macro-renamed libresolv symbol) is used.
-            preConfigure = (old.preConfigure or "") + ''
-              configureFlagsArray+=("--disable-shared")
-            '';
-            postPatch = (old.postPatch or "") + ''
-              substituteInPlace configure.ac \
-                --replace-fail 'LIBS="$OLD_LIBS -lresolv"' 'LIBS="$OLD_LIBS"'
-              # nixpkgs' apple-sdk has no <resolv.h>; these TUs include it only
-              # for b64_ntop/b64_pton, which compat.h (via tmux.h) declares and
-              # the bundled compat/base64.c implements. Drop the unresolvable
-              # include from every consumer so the darwin build compiles.
-              substituteInPlace input.c tty.c tty-keys.c compat/base64.c \
-                --replace-fail '#include <resolv.h>' ""
-              # The bundled base64.c also pulls <arpa/nameser.h> (equally absent
-              # from the SDK) but uses nothing from it — it's a pure base64 impl.
-              substituteInPlace compat/base64.c \
-                --replace-fail '#include <arpa/nameser.h>' ""
-            '';
+            # See the patch header: the bundled base64, not libresolv.
+            patches = (old.patches or [ ]) ++ [ ./patches/darwin-bundled-base64.patch ];
             # Drop the darwin-only `propagated-user-env-packages` echo (see
             # header): it force-references the `tmux-terminfo` passthru, which
             # copies from the engine ncurses' on-disk terminfo db — a db that
