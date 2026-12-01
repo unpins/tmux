@@ -39,7 +39,7 @@
           # darwin (native-overlay/ncurses.nix), so p.ncurses already carries it.
           # libevent with SSL off (see header): drops the OpenSSL closure + its
           # flaky static-musl test suite that tmux never needed.
-          base = p.tmux.override {
+          base = (p.tmux.override {
             ncurses = p.ncurses;
             libevent = p.libevent.override { sslSupport = false; };
             # nixpkgs' libutempter lists glib as a buildInput, but its source
@@ -53,7 +53,11 @@
             # so libutempter.a is byte-identical and the build graph loses a huge
             # subtree.
             libutempter = p.libutempter.override { glib = null; };
-          };
+          }).overrideAttrs (old: {
+            # configure probes the BUILD host's terminfo for tmux-256color and
+            # falls back to `screen` in a cross; pin upstream's preferred value.
+            configureFlags = (old.configureFlags or [ ]) ++ [ "--with-TERM=tmux-256color" ];
+          });
         in
         if p.stdenv.hostPlatform.isDarwin
         then

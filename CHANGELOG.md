@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- The default `TERM` inside tmux is `tmux-256color` on every platform; the i686, ppc64le, riscv64 and armv7l builds used `screen`.
+
 ## [3.6a-2] - 2026-09-26
 
 ### Fixed
