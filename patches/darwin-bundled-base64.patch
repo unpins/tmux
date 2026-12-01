@@ -11,19 +11,15 @@ selects the bundled code the files now rely on. Applied on darwin only.
 
 --- a/compat/base64.c
 +++ b/compat/base64.c
-@@ -46,10 +46,10 @@
- #include <sys/socket.h>
- #include <netinet/in.h>
+@@ -48,7 +48,7 @@
  #include <arpa/inet.h>
--#include <arpa/nameser.h>
-+
  
  #include <ctype.h>
 -#include <resolv.h>
 +
- #include <stdio.h>
  
  #include <stdlib.h>
+ #include <string.h>
 --- a/configure.ac
 +++ b/configure.ac
 @@ -480,7 +480,7 @@
